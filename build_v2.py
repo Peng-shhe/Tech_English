@@ -109,6 +109,11 @@ def text(s, x, y, w, h, paras, anchor=MSO_ANCHOR.TOP, wrap=True):
             r = p.add_run(); r.text = sp['t']
             _st(r, sp.get('sz', 13), sp.get('b', False),
                  sp.get('color', DARK), sp.get('it', False))
+            if sp.get('cn'):
+                r2 = p.add_run(); r2.text = "  " + sp['cn']
+                _st(r2, sp.get('cnsz', max(8.0, sp.get('sz', 13) - 2)),
+                    sp.get('cnb', sp.get('b', False)),
+                    sp.get('cnc', GRAY))
     return tb
 
 def P(t, sz=13, b=False, color=DARK, **kw):
@@ -147,11 +152,15 @@ def pic_fit(s, path, x, y, w, h, pad=0.1, border=True,
         p.crop_top = ct; p.crop_bottom = cb
     return p
 
-def title_bar(s, title, subtitle):
+def title_bar(s, title, subtitle, cn=None):
     rect(s, 0, 0, 13.333, 7.5, WHITE)
     rect(s, 0, 0, 13.333, 1.12, NAVY)
     rect(s, 0, 1.12, 13.333, 0.06, TEAL)
-    text(s, 0.55, 0.15, 12.25, 0.62, [P(title, 25, True, WHITE)])
+    if cn:
+        text(s, 0.55, 0.15, 12.25, 0.62,
+             [P(title, 25, True, WHITE, cn=cn, cnsz=19, cnc=GOLD)])
+    else:
+        text(s, 0.55, 0.15, 12.25, 0.62, [P(title, 25, True, WHITE)])
     if subtitle:
         text(s, 0.55, 0.76, 12.25, 0.3, [P(subtitle, 12.5, False, CYAN)])
 
@@ -161,10 +170,10 @@ def footer(s, source):
         text(s, 5.3, 7.05, 7.63, 0.3,
              [P(source, 9, False, GRAY, align=PP_ALIGN.RIGHT)])
 
-def content(title, subtitle, source):
+def content(title, subtitle, source, cn=None):
     global PAGE
     PAGE += 1
-    s = slide(); title_bar(s, title, subtitle); footer(s, source)
+    s = slide(); title_bar(s, title, subtitle, cn); footer(s, source)
     return s
 
 def divider(num, en, cn, topics):
@@ -196,20 +205,26 @@ def chip(s, x, y, w, h, head, body, hc=NAVY, hs=12.5, bs=11,
             paras += body
     text(s, x + 0.2, y + 0.13, w - 0.38, h - 0.25, paras)
 
-def quote_card(s, x, y, w, h, paras, src=None, ac=TEAL):
+def quote_card(s, x, y, w, h, paras, src=None, ac=TEAL, cn=None):
     card(s, x, y, w, h, accent='left', ac=ac, fill=BG)
     qparas = []
     for t in paras:
         qparas.append(P(t, 10.5, False, RGBColor(0x40, 0x40, 0x40),
                         it=True, ls=1.14, after=3))
+    if cn:
+        qparas.append(P(cn, 9.6, False, GRAY, ls=1.12, before=2))
     if src:
         qparas.append(P(src, 9.5, True, TEAL, before=2, align=PP_ALIGN.RIGHT))
     text(s, x + 0.28, y + 0.14, w - 0.5, h - 0.26, qparas)
 
-def fcap(s, x, y, w, txt):
-    """Italic grey figure caption (auto height, up to ~3 lines)."""
-    text(s, x, y, w, 0.85, [P(txt, 9.3, False, GRAY, it=True,
-                              align=PP_ALIGN.CENTER, ls=1.08)])
+def fcap(s, x, y, w, txt, cn=None):
+    """Italic grey figure caption; optional Chinese translation line."""
+    paras = [P(txt, 9.3, False, GRAY, it=True,
+               align=PP_ALIGN.CENTER, ls=1.08)]
+    if cn:
+        paras.append(P(cn, 8.9, False, GRAY,
+                       align=PP_ALIGN.CENTER, ls=1.08, before=2))
+    text(s, x, y, w, 1.15 if cn else 0.85, paras)
 
 def fig_note(s, x, y, w, h, head, body, ac=TEAL):
     """Small explanatory card used on literature-figure pages."""
@@ -1485,25 +1500,33 @@ for i, (h, b) in enumerate(params):
 divider(5, "Applications & Future Trends", "应用案例与未来趋势",
         "Remote Sensing · Environmental Monitoring · Precision Agriculture\n"
         "Biomedical Imaging · Industrial Sorting\n"
-        "Miniaturization · Real-time AI · Future trends")
+        "Miniaturization · Real-time AI · Future trends\n"
+        "遥感 · 环境监测 · 精准农业 · 生物医学成像 · 工业分选 · 小型化与实时 AI")
 SRC4 = "Shaw & Burke 2003 · Tolentino et al. 2025 · Raja et al. 2025\n" \
        "Tran & Fei 2023 · Romaniello et al. 2024 · Mukhtar et al. 2025"
 
 # --- 4.1 Remote Sensing ------------------------------------------------------
 s = content("Application 1 · Remote Sensing",
-            "Part 5 · Applications & Future Trends", "Shaw & Burke, 2003")
+            "Part 5 · Applications & Future Trends ｜ 应用案例与未来趋势",
+            "Shaw & Burke, 2003", cn="遥感应用")
 card(s, 0.5, 1.45, 7.2, 2.4, accent='left', ac=NAVY)
 text(s, 0.82, 1.6, 6.75, 2.1, [
-    P("Background & Motivation", 14, True, NAVY),
+    P("Background & Motivation", 14, True, NAVY, cn="背景与动机", cnsz=11.5),
     P("Spectral imaging arose as an alternative to high-spatial-resolution, "
       "large-aperture satellite imaging systems, using spectral signatures "
       "rather than spatial shapes to classify ground cover.", 11.5, before=4,
-      ls=1.18)])
+      ls=1.18),
+    P("光谱成像最初是高空间分辨率、大口径卫星成像系统的替代方案：它不依赖空间形状，"
+      "而是利用光谱特征来识别地表覆盖类型。", 9.8, False, GRAY, before=5,
+      ls=1.15)])
 # sensor timeline
-for i, (yr, name, desc, c) in enumerate([
-    ("1972", "Landsat-1", "First spaceborne multispectral imager", NAVY),
-    ("1987", "AVIRIS", "First airborne hyperspectral imager (full solar-reflective)", TEAL),
-    ("2000", "Hyperion", "First spaceborne HSI — 220 bands, 30 m GSD", GOLD),
+for i, (yr, name, desc, cn_desc, c) in enumerate([
+    ("1972", "Landsat-1", "First spaceborne multispectral imager",
+     "首颗星载多光谱成像仪", NAVY),
+    ("1987", "AVIRIS", "First airborne hyperspectral imager (full solar-reflective)",
+     "首台机载高光谱成像仪（全反射）", TEAL),
+    ("2000", "Hyperion", "First spaceborne HSI — 220 bands, 30 m GSD",
+     "首颗星载高光谱成像仪：220波段、30 m", GOLD),
 ]):
     x = 0.5 + i * 2.51
     rect(s, x, 4.05, 2.42, 1.7, c)
@@ -1511,97 +1534,141 @@ for i, (yr, name, desc, c) in enumerate([
                                             align=PP_ALIGN.CENTER)])
     text(s, x + 0.12, 4.6, 2.18, 0.35, [P(name, 12, True, WHITE,
                                            align=PP_ALIGN.CENTER)])
-    text(s, x + 0.12, 5.0, 2.18, 0.7, [P(desc, 9.5, False, WHITE,
-                                         align=PP_ALIGN.CENTER, ls=1.08)])
+    text(s, x + 0.12, 4.95, 2.18, 0.78,
+         [P(desc, 9.5, False, WHITE, align=PP_ALIGN.CENTER, ls=1.06),
+          P(cn_desc, 8.4, False, WHITE, align=PP_ALIGN.CENTER, ls=1.06,
+            before=2)])
 # three categories
 card(s, 7.95, 1.45, 4.88, 5.35, accent='top', ac=TEAL)
-text(s, 8.2, 1.65, 4.4, 0.4, [P("Three Major Application Categories", 12.5, True, TEAL)])
+text(s, 8.2, 1.65, 4.4, 0.4,
+     [P("Three Major Application Categories", 12.5, True, TEAL,
+        cn="三大应用方向", cnsz=10.5)])
 cats = [
-    ("Anomaly Detection", "isolate uncommon features — e.g. man-made materials in natural backgrounds"),
-    ("Target Recognition", "identify specific materials using a priori spectral libraries"),
-    ("Background Characterization", "holistic scene analysis: land, ocean, and atmosphere"),
+    ("Anomaly Detection", "isolate uncommon features — e.g. man-made materials in natural backgrounds",
+     "异常检测", "在自然背景中识别不常见特征，如人造材料"),
+    ("Target Recognition", "identify specific materials using a priori spectral libraries",
+     "目标识别", "利用先验光谱库识别特定材料"),
+    ("Background Characterization", "holistic scene analysis: land, ocean, and atmosphere",
+     "背景表征", "对陆地、海洋与大气进行整体场景分析"),
 ]
 yy = 2.15
-for h, b in cats:
-    text(s, 8.2, yy, 4.4, 0.35, [P(h, 12, True, NAVY)])
-    text(s, 8.2, yy + 0.38, 4.4, 0.7, [P(b, 10.2, ls=1.12)])
+for h, b, hcn, bcn in cats:
+    text(s, 8.2, yy, 4.4, 0.35, [P(h, 12, True, NAVY, cn=hcn, cnsz=10.5)])
+    text(s, 8.2, yy + 0.38, 4.4, 0.85,
+         [P(b, 10.2, ls=1.12), P(bcn, 9.2, False, GRAY, ls=1.1, before=2)])
     yy += 1.15
 text(s, 8.2, 6.4, 4.4, 0.3, [P("Shaw & Burke, 2003, pp.1, 9, 13–14, 19–20",
                                 9, True, GRAY, it=True)])
+# Chinese takeaway strip
+card(s, 0.5, 5.95, 7.2, 0.95, accent='left', ac=TEAL)
+text(s, 0.82, 6.07, 6.75, 0.75, [
+    P("中文要点", 10.5, True, TEAL),
+    P("从1972年 Landsat-1 到2000年 Hyperion，光谱成像由多光谱走向高光谱；"
+      "遥感应用可分为异常检测、目标识别与背景表征三类。",
+      9.6, False, DARK, before=2, ls=1.12)])
 
 # --- 4.2 Environmental Monitoring (Uranium mine) ---------------------------
 s = content("Application 2 · Environmental Monitoring",
-            "Part 5 · Applications & Future Trends",
-            "Tolentino et al., 2025")
+            "Part 5 · Applications & Future Trends ｜ 应用案例与未来趋势",
+            "Tolentino et al., 2025", cn="环境监测应用")
 card(s, 0.5, 1.45, 6.05, 2.0, accent='left', ac=NAVY)
 text(s, 0.82, 1.6, 5.65, 1.75, [
-    P("Case: Mary Kathleen Uranium Legacy Mine, Australia", 13, True, NAVY),
+    P("Case: Mary Kathleen Uranium Legacy Mine, Australia", 13, True, NAVY,
+      cn="案例：铀矿遗留矿区", cnsz=10.5),
     P("Tailings storage facility (~1.3 km², 5.5–7.5 Mt tailings) with acid "
       "mine drainage and heavy-metal / radionuclide migration risks.",
-      10.8, before=4, ls=1.16)])
+      10.8, before=4, ls=1.16),
+    P("尾矿库面积约1.3 km²，堆存550–750万吨尾矿；存在酸性矿山排水及"
+      "重金属/放射性核素迁移风险。", 9.6, False, GRAY, before=4, ls=1.14)])
 card(s, 6.78, 1.45, 6.05, 2.0, accent='left', ac=GOLD)
 text(s, 7.1, 1.6, 5.65, 1.75, [
-    P("Drone-Based HSI System", 13, True, GOLD),
+    P("Drone-Based HSI System", 13, True, GOLD, cn="无人机高光谱系统", cnsz=10.5),
     P("Sensor: HySpex Mjolnir VS-620 · VNIR–SWIR 400–2500 nm, 410 bands · "
       "Spatial resolution 6–10 cm/pixel (120 m altitude). Centimetre GSD "
-      "reduces mixed-pixel effects.", 10.5, before=4, ls=1.14)])
+      "reduces mixed-pixel effects.", 10.5, before=4, ls=1.14),
+    P("传感器 HySpex Mjolnir VS-620：VNIR–SWIR 400–2500 nm，410波段；"
+      "120 m航高下空间分辨率6–10 cm/像素，厘米级地面采样距离可减少混合像元。",
+      9.4, False, GRAY, before=4, ls=1.12)])
 # processing methods
 card(s, 0.5, 3.62, 6.05, 1.55, accent='top', ac=TEAL)
 text(s, 0.75, 3.78, 5.55, 1.3, [
-    P("Processing Methods", 12.5, True, TEAL),
+    P("Processing Methods", 12.5, True, TEAL, cn="处理方法", cnsz=10),
     P("•  SAM (Spectral Angle Mapper) — data-driven; classifies by spectral "
       "angle to endmembers", 10.5, before=3, ls=1.15),
+    P("SAM 光谱角制图——数据驱动，按与端元的光谱夹角分类",
+      9.2, False, GRAY, before=1, ls=1.08),
     P("•  BR (Band Ratios) — knowledge-driven; reactivity & clay-mixture indices",
-      10.5, before=2, ls=1.15)])
+      10.5, before=2, ls=1.15),
+    P("BR 波段比值——知识驱动，用于反应性与黏土混合指数",
+      9.2, False, GRAY, before=1, ls=1.08)])
 card(s, 6.78, 3.62, 6.05, 1.55, accent='top', ac=RED)
 text(s, 7.03, 3.78, 5.55, 1.3, [
-    P("Key Results", 12.5, True, RED),
+    P("Key Results", 12.5, True, RED, cn="主要结果", cnsz=10),
     P("•  SAM differentiated mineral endmembers (gypsum, chlorite, clay) in "
       "visually uniform areas", 10.2, before=3, ls=1.1),
+    P("SAM 在视觉均匀的区域区分出石膏、绿泥石、黏土等矿物端元",
+      9.0, False, GRAY, before=1, ls=1.08),
     P("•  Mapped evaporite salt pathways; identified EP & tailings-barrier "
-      "degradation points", 10.2, before=2, ls=1.1)])
+      "degradation points", 10.2, before=2, ls=1.1),
+    P("填绘蒸发盐迁移路径，识别 EP 与尾矿坝的退化点",
+      9.0, False, GRAY, before=1, ls=1.08)])
 quote_card(s, 0.5, 5.35, 12.33, 1.45, [
     "“The results indicate that drone-based HSI can capture and distinguish "
     "complex surface trends, demonstrating the technology's potential to "
     "enhance the assessment and monitoring of environmental conditions at a "
-    "mine site.”"], src="— Tolentino et al., 2025, Drones 9:313")
+    "mine site.”"], src="— Tolentino et al., 2025, Drones 9:313",
+    cn="结果表明，无人机高光谱成像能够捕捉并区分复杂的地表变化趋势，"
+       "展示了该技术在矿区环境状况评估与监测方面的潜力。")
 
 # --- 4.2F Literature figures: UAS platform + reactivity map -----------------
 s = content("Figures from the Literature · Drone HSI at the Uranium Mine Site",
-            "Part 5 · Environmental Monitoring",
+            "Part 5 · Environmental Monitoring ｜ 环境监测",
             "Tolentino et al., 2025")
 pic_fit(s, os.path.join(MEDIA, "fig_uas_drone.png"),
-        0.45, 1.5, 6.1, 4.45)
-fcap(s, 0.45, 5.98, 6.1,
+        0.45, 1.5, 6.1, 4.3)
+fcap(s, 0.45, 5.85, 6.1,
      "Figure 3. The hyperspectral UAS: BFD SE-8 octocopter carrying a "
      "HySpex Mjolnir VS-620 camera and Velodyne LiDAR on a Gremsy gimbal. "
-     "(Tolentino et al., 2025)")
+     "(Tolentino et al., 2025)",
+     cn="图3. 高光谱无人机平台：BFD SE-8 八旋翼无人机搭载 HySpex Mjolnir "
+        "VS-620 相机与 Velodyne 激光雷达（Gremsy 云台）。")
 pic_fit(s, os.path.join(MEDIA, "fig_reactivity_map.png"),
-        6.75, 1.5, 6.1, 4.45)
-fcap(s, 6.75, 5.98, 6.1,
+        6.75, 1.5, 6.1, 4.3)
+fcap(s, 6.75, 5.85, 6.1,
      "Figure 11. Distinct spectral responses of reactive (red) and "
      "non-reactive (blue) surfaces captured by the “Reactivity” band ratio "
      "over a section of Site 2, with the resulting classification map. "
-     "(Tolentino et al., 2025)")
+     "(Tolentino et al., 2025)",
+     cn="图11. 波段比值“反应性”提取的反应性（红）与非反应性（蓝）地表光谱响应，"
+        "以及 Site 2 的分类结果图。")
 
 # --- 4.3 Precision Agriculture (Rh-B) ---------------------------------------
 s = content("Application 3 · Precision Agriculture",
-            "Part 5 · Applications & Future Trends", "Raja et al., 2025")
+            "Part 5 · Applications & Future Trends ｜ 应用案例与未来趋势",
+            "Raja et al., 2025", cn="精准农业应用")
 card(s, 0.5, 1.45, 12.33, 1.7, accent='left', ac=NAVY)
 text(s, 0.82, 1.6, 11.9, 1.5, [
-    P("Challenge: Crop–Weed Differentiation in High-Density Fields", 14, True, NAVY),
+    P("Challenge: Crop–Weed Differentiation in High-Density Fields", 14, True, NAVY,
+      cn="挑战：高密度田块中的作物—杂草区分", cnsz=11.5),
     P("In organic farming, crop and weed foliage intertwine, defeating "
       "conventional classifiers — especially in celery. Innovation: Crop "
       "Signalling — pre-transplantation treatment of celery seedlings with "
       "Rhodamine B (Rh-B), a fluorescent compound producing machine-readable "
       "signals. Imaging: photometric monochrome camera + green LEDs (523 nm) "
       "+ bandpass filter (575/25 nm); conveyor speed 2.4 km/h mimics tractor "
-      "field speed.", 10.5, before=4, ls=1.14)])
+      "field speed.", 10.5, before=4, ls=1.14),
+    P("有机农业中作物与杂草叶片交错，常规分类器难以应对（芹菜尤为突出）。"
+      "创新：作物信号——移栽前用罗丹明B（Rh-B）荧光化合物处理芹菜幼苗，"
+      "产生机器可读信号。成像：单色相机+523 nm绿光LED+575/25 nm带通滤光片；"
+      "传送带2.4 km/h模拟拖拉机田间速度。", 9.4, False, GRAY, before=4, ls=1.1)])
 # three big numbers
-for i, (num, label, sub, c) in enumerate([
-    ("100%", "Crop–Weed Accuracy", "No false positives across 313 images", GREEN),
-    ("99.66%", "Stem Location Precision", "Avg. error 3.58 mm", TEAL),
-    ("30 ms", "Processing Time / Frame", "Enables real-time robotic weeding", GOLD),
+for i, (num, label, sub, cn_sub, c) in enumerate([
+    ("100%", "Crop–Weed Accuracy", "No false positives across 313 images",
+     "作物—杂草识别准确率 · 313幅图像无假阳性", GREEN),
+    ("99.66%", "Stem Location Precision", "Avg. error 3.58 mm",
+     "茎部定位精度 · 平均误差3.58 mm", TEAL),
+    ("30 ms", "Processing Time / Frame", "Enables real-time robotic weeding",
+     "单帧处理时间 · 可实时驱动机器人除草", GOLD),
 ]):
     x = 0.5 + i * 4.16
     rect(s, x, 3.35, 3.98, 2.6, WHITE, line=BORDER)
@@ -1610,120 +1677,163 @@ for i, (num, label, sub, c) in enumerate([
     text(s, x + 0.2, 4.55, 3.58, 0.4, [P(label, 13, True, NAVY,
                                            align=PP_ALIGN.CENTER)])
     text(s, x + 0.2, 4.95, 3.58, 0.85, [P(sub, 10.5, False, GRAY,
-                                           align=PP_ALIGN.CENTER, ls=1.12)])
-quote_card(s, 0.5, 6.1, 12.33, 0.8, [
+                                           align=PP_ALIGN.CENTER, ls=1.12),
+                                          P(cn_sub, 9.4, False, NAVY,
+                                            align=PP_ALIGN.CENTER, before=3,
+                                            ls=1.1)])
+quote_card(s, 0.5, 6.02, 12.33, 0.95, [
     "“…achieving a 100% accuracy rate in detecting and distinguishing crop "
     "plants from weeds in densely populated fields, with no instances of "
-    "false positives.”"], src="— Raja et al., 2025")
+    "false positives.”"], src="— Raja et al., 2025",
+    cn="在植株密集的田间，作物与杂草的识别与区分准确率达到100%，未出现假阳性。")
 
 # --- 4.3F Literature figures: Rh-B imaging rig + fluorescence image --------
 s = content("Figures from the Literature · Rh-B Fluorescence Imaging in the Field",
-            "Part 5 · Precision Agriculture",
+            "Part 5 · Precision Agriculture ｜ 精准农业",
             "Raja et al., 2025")
 pic_fit(s, os.path.join(MEDIA, "fig_rhb_setup.png"),
-        0.5, 1.5, 7.4, 4.55)
-fcap(s, 0.5, 6.08, 7.4,
+        0.5, 1.5, 7.4, 4.35)
+fcap(s, 0.5, 5.88, 7.4,
      "Fig. 1. Fluorescence macroscopic imaging system: photometric camera, "
      "bandpass filter-lens, 12 green LEDs (523 nm) and the treated plant "
-     "sample, with a captured Rh-B fluorescence image. (Raja et al., 2025)")
+     "sample, with a captured Rh-B fluorescence image. (Raja et al., 2025)",
+     cn="图1. 荧光宏观成像系统：单色相机、带通滤光片镜头、12个523 nm绿光LED"
+        "与标记植株，右侧为采集到的Rh-B荧光图像。")
 pic_fit(s, os.path.join(MEDIA, "fig_celery_fluoro.png"),
-        8.1, 1.5, 4.73, 4.55)
-fcap(s, 8.1, 6.08, 4.73,
+        8.1, 1.5, 4.73, 4.35)
+fcap(s, 8.1, 5.88, 4.73,
      "Fig. 7. (a) Monochrome image under green-light illumination and "
      "(b) false-colour analysis highlighting celery crop among randomly "
-     "placed weeds. (Raja et al., 2025)")
+     "placed weeds. (Raja et al., 2025)",
+     cn="图7. (a) 绿光照明下的单色图像；(b) 伪彩色分析突出显示"
+        "随机分布杂草中的芹菜植株。")
 
 # --- 4.4 Biomedical Imaging (I) ---------------------------------------------
 s = content("Application 4 · Biomedical Imaging",
-            "Part 5 · Applications & Future Trends", "Tran & Fei, 2023")
+            "Part 5 · Applications & Future Trends ｜ 应用案例与未来趋势",
+            "Tran & Fei, 2023", cn="生物医学成像应用")
 card(s, 0.5, 1.45, 12.33, 1.55, accent='left', ac=NAVY)
 text(s, 0.82, 1.58, 11.85, 1.35, [
-    P("Why Spectral Imaging in Biomedicine?", 14, True, NAVY),
+    P("Why Spectral Imaging in Biomedicine?", 14, True, NAVY,
+      cn="为什么生物医学需要光谱成像？", cnsz=11.5),
     P("Reveals physiological processes beyond RGB: metabolic processes, "
       "retinal oxygen saturation, tumours (skin / tongue / mucosa), and "
       "ischaemia (intestine & brain). Non-ionising, minimally invasive "
-      "(VIS-NIR, 400–1500 nm).", 11, before=3, ls=1.16)])
+      "(VIS-NIR, 400–1500 nm).", 11, before=3, ls=1.16),
+    P("揭示RGB图像无法呈现的生理过程：代谢过程、视网膜血氧饱和度、"
+      "肿瘤（皮肤/舌/黏膜）与缺血（肠/脑）；可见—近红外400–1500 nm，"
+      "无电离辐射、微创。", 9.6, False, GRAY, before=4, ls=1.12)])
 card(s, 0.5, 3.15, 5.9, 1.1, accent='top', ac=TEAL)
 text(s, 0.75, 3.3, 5.45, 0.85, [
-    P("Compact / Ultracompact Definition", 12.5, True, TEAL),
+    P("Compact / Ultracompact Definition", 12.5, True, TEAL,
+      cn="紧凑型 / 超紧凑型定义", cnsz=10),
     P("Compact: ≤ 5 kg (no external lens / cables)   ·   Ultracompact: < 500 g",
-      10.5, before=3, ls=1.1)])
+      10.5, before=3, ls=1.1),
+    P("紧凑型：≤5 kg（无外接镜头/线缆）  ·  超紧凑型：<500 g",
+      9.2, False, GRAY, before=2, ls=1.08)])
 # application cards 1-3
 apps1 = [
     ("Skin Cancer Diagnosis",
      "100% sensitivity, 85% specificity (10 bands, 63 melanoma + 183 nevi images)",
-     NAVY),
+     "皮肤癌诊断",
+     "灵敏度100%、特异度85%（10波段；63例黑色素瘤+183例痣）", NAVY),
     ("Wound & Burn Healing",
-     "Hemoglobin concentration & oxygenation monitored over 2 weeks", TEAL),
+     "Hemoglobin concentration & oxygenation monitored over 2 weeks",
+     "伤口与烧伤愈合",
+     "连续2周监测血红蛋白浓度与氧合情况", TEAL),
     ("Retinal Diseases",
      "Oxygen-saturation repeatability SD = 1.4% (fundus + compact SRDA/FPI)",
-     GOLD),
+     "视网膜疾病",
+     "血氧饱和度重复性标准差1.4%（眼底+紧凑型SRDA/FPI）", GOLD),
 ]
-for i, (h, b, c) in enumerate(apps1):
+for i, (h, b, hcn, bcn, c) in enumerate(apps1):
     x = 0.5 + i * 4.16
     card(s, x, 4.45, 3.98, 2.35, accent='left', ac=c)
-    text(s, x + 0.22, 4.63, 3.55, 0.4, [P(h, 12.5, True, c)])
-    text(s, x + 0.22, 5.1, 3.55, 1.5, [P(b, 10.5, ls=1.18)])
-text(s, 0.5, 6.95, 12.3, 0.25, [P("Tran & Fei, 2023, pp.2, 28–34", 9, True, GRAY, it=True)])
+    text(s, x + 0.22, 4.63, 3.55, 0.4, [P(h, 12.5, True, c, cn=hcn, cnsz=10.5)])
+    text(s, x + 0.22, 5.1, 3.55, 1.5, [P(b, 10.5, ls=1.18),
+         P(bcn, 9.3, False, GRAY, before=4, ls=1.12)])
+text(s, 0.5, 6.82, 12.3, 0.22, [P("Tran & Fei, 2023, pp.2, 28–34", 9, True, GRAY, it=True)])
 
 # --- 4.5 Biomedical Imaging (II) --------------------------------------------
 s = content("Application 4 · Biomedical Imaging (cont.)",
-            "Part 5 · Applications & Future Trends",
-            "Tran & Fei, 2023 · Mukhtar et al., 2025")
+            "Part 5 · Applications & Future Trends ｜ 应用案例与未来趋势",
+            "Tran & Fei, 2023 · Mukhtar et al., 2025", cn="生物医学成像应用（续）")
 apps2 = [
-    ("Surgical Guidance", NAVY,
-     [P("Laparoscopic HSI system", 12.5, True, NAVY),
+    ("Surgical Guidance", "手术导航", NAVY,
+     [P("Laparoscopic HSI system", 12.5, True, NAVY,
+        cn="腹腔镜高光谱系统", cnsz=10.5),
       P("Simultaneous high-resolution video + hyperspectral imaging.", 10.5,
         before=3, ls=1.12),
+      P("同时获取高分辨率视频与高光谱图像。", 9.3, False, GRAY,
+        before=1, ls=1.1),
       P("SNR 30–43 dB · acquisition as low as 4.6 s — overcomes motion "
         "artefacts of conventional pushbroom systems.", 10.5, before=3,
         ls=1.12),
+      P("信噪比30–43 dB，采集最快4.6 s——克服传统推扫系统的运动伪影。",
+        9.3, False, GRAY, before=1, ls=1.1),
       P("Intraoperative HSI (iHSI): wide-field, real-time, seamlessly "
-        "integrated with surgical workflow.", 10.5, before=3, ls=1.12)]),
-    ("Tumour Diagnosis", GOLD,
-     [P("Colorectal, head & neck, breast cancers", 12.5, True, GOLD),
+        "integrated with surgical workflow.", 10.5, before=3, ls=1.12),
+      P("术中高光谱（iHSI）：大视场、实时，与手术流程无缝集成。",
+        9.3, False, GRAY, before=1, ls=1.1)]),
+    ("Tumour Diagnosis", "肿瘤诊断", GOLD,
+     [P("Colorectal, head & neck, breast cancers", 12.5, True, GOLD,
+        cn="结直肠癌、头颈癌与乳腺癌", cnsz=10.5),
       P("Normal mucosa vs. adenocarcinoma differ significantly in absorbance "
         "at 525 nm; in-vivo sensitivity up to 75%.", 10.5, before=3, ls=1.12),
+      P("正常黏膜与腺癌在525 nm处吸光度差异显著；体内灵敏度最高75%。",
+        9.3, False, GRAY, before=1, ls=1.1),
       P("NIR-II (1000–1700 nm) imaging significantly enhances "
         "tumour-to-background ratio, enabling deeper tissue localisation "
-        "— e.g. liver cancer surgery.", 10.5, before=3, ls=1.12)]),
+        "— e.g. liver cancer surgery.", 10.5, before=3, ls=1.12),
+      P("NIR-II（1000–1700 nm）成像显著提升肿瘤—背景比，"
+        "可实现更深组织定位，如肝癌手术。", 9.3, False, GRAY,
+        before=1, ls=1.1)]),
 ]
-for i, (h, c, body) in enumerate(apps2):
+for i, (h, hcn, c, body) in enumerate(apps2):
     x = 0.5 + i * 6.28
     card(s, x, 1.5, 6.05, 4.3, accent='top', ac=c)
-    text(s, x + 0.25, 1.7, 5.6, 0.4, [P(h, 15, True, c)])
+    text(s, x + 0.25, 1.7, 5.6, 0.4, [P(h, 15, True, c, cn=hcn, cnsz=12)])
     text(s, x + 0.25, 2.2, 5.55, 3.45, body)
-quote_card(s, 0.5, 5.95, 12.33, 1.05, [
+quote_card(s, 0.5, 5.85, 12.33, 1.15, [
     "“a signal-to-noise ratio of 30–43 dB and acquisition times as low as "
     "4.6 seconds.”   —   “Their intraoperative application in liver cancer "
     "surgeries showed that NIR-II imaging significantly enhanced "
-    "tumour-to-background ratio…”"], src="— Mukhtar et al., 2025; Tran & Fei, 2023")
+    "tumour-to-background ratio…”"], src="— Mukhtar et al., 2025; Tran & Fei, 2023",
+    cn="信噪比30–43 dB，采集时间低至4.6 s；肝癌手术中NIR-II成像显著提升了"
+       "肿瘤—背景比。")
 
 # --- 4.5F Literature figures: retinal saturation + cancer heat maps ---------
 s = content("Figures from the Literature · Oxygenation Maps & Cancer Heat Maps",
-            "Part 5 · Biomedical Imaging",
+            "Part 5 · Biomedical Imaging ｜ 生物医学成像",
             "Lu & Fei, 2014 · Tran & Fei, 2023")
 pic_fit(s, os.path.join(MEDIA, "fig_retina_sat.png"),
-        0.5, 1.45, 5.5, 5.0)
-fcap(s, 0.5, 6.48, 5.5,
+        0.5, 1.45, 5.5, 4.6)
+fcap(s, 0.5, 6.08, 5.5,
      "Fig. 4. Retinal oxygen-saturation maps of a healthy eye (a, c) with "
      "the corresponding general retinal images (b, d); vessels are "
-     "separated from the background. (Lu & Fei, 2014)")
+     "separated from the background. (Lu & Fei, 2014)",
+     cn="图4. 健康眼（a、c）的视网膜血氧饱和度图及对应眼底图（b、d）；"
+        "血管与背景分离。")
 pic_fit(s, os.path.join(MEDIA, "fig_skin_cancer.png"),
         6.2, 1.45, 6.63, 3.9)
 fcap(s, 6.2, 5.4, 6.63,
      "Fig. 12. (a) Compact hyperspectral Snapscan camera on a microscope; "
      "(b) synthesised-RGB pathology images and machine-learning probability "
-     "heat maps of squamous head-and-neck carcinoma. (Tran & Fei, 2023)")
-rect(s, 6.2, 6.24, 6.63, 0.62, BG)
-text(s, 6.38, 6.3, 6.3, 0.52,
+     "heat maps of squamous head-and-neck carcinoma. (Tran & Fei, 2023)",
+     cn="图12. (a) 显微镜上的紧凑型高光谱相机；(b) 合成RGB病理图与"
+        "头颈鳞癌的机器学习概率热图。")
+rect(s, 6.2, 6.24, 6.63, 0.68, BG)
+text(s, 6.38, 6.28, 6.3, 0.6,
      [P("HSI cubes are converted into physiological maps (saturation) and "
-        "probability maps (cancer / normal tissue).", 10, True, NAVY,
-        align=PP_ALIGN.CENTER, ls=1.12)], anchor=MSO_ANCHOR.MIDDLE)
+        "probability maps (cancer / normal tissue).", 9.4, True, NAVY,
+        align=PP_ALIGN.CENTER, ls=1.08),
+      P("高光谱数据立方被转换为生理图（血氧饱和度）与概率图（癌/正常组织）。",
+        8.8, False, GRAY, align=PP_ALIGN.CENTER, ls=1.06, before=1)],
+     anchor=MSO_ANCHOR.MIDDLE)
 
 # --- 4.5F2 Literature figure: NIR image-guided surgery ----------------------
 s = content("Figures from the Literature · NIR Spectral Imaging in the OR",
-            "Part 5 · Biomedical Imaging · Image-Guided Surgery",
+            "Part 5 · Biomedical Imaging ｜ 生物医学成像 · 术中导航",
             "Mukhtar et al., 2025 (Laser & Photonics Reviews)")
 pic_fit(s, os.path.join(MEDIA, "fig_biomed_surgery.png"),
         0.9, 1.45, 11.53, 4.15)
@@ -1731,50 +1841,75 @@ fcap(s, 0.9, 5.62, 11.53,
      "Figure 3 (I). Liver-surface examination of a liver-cancer patient with "
      "an integrated NIR-I/NIR-II and visible spectral instrument, and the "
      "resected tumours acquired during the first MS-fluorescence-guided "
-     "liver-tumour surgery. (Mukhtar et al., 2025)")
-rect(s, 0.9, 6.32, 11.53, 0.6, BG)
-text(s, 1.15, 6.38, 11.0, 0.5,
+     "liver-tumour surgery. (Mukhtar et al., 2025)",
+     cn="图3(I). 肝癌患者肝表面检查：集成NIR-I/NIR-II与可见光光谱仪器，"
+        "以及首例MS荧光引导肝癌手术中切除的肿瘤。")
+rect(s, 0.9, 6.28, 11.53, 0.68, BG)
+text(s, 1.15, 6.31, 11.0, 0.62,
      [P("Excitation laser + visible / NIR-I / NIR-II detectors deliver "
         "real-time wide-field guidance; resected slices are validated by "
-        "pathological analysis.", 10.5, True, NAVY,
-        align=PP_ALIGN.CENTER)], anchor=MSO_ANCHOR.MIDDLE)
+        "pathological analysis.", 9.8, True, NAVY,
+        align=PP_ALIGN.CENTER, ls=1.08),
+      P("激发激光配合可见光/NIR-I/NIR-II探测器实现实时大视场引导；"
+        "切除切片经病理分析验证。", 9.2, False, GRAY,
+        align=PP_ALIGN.CENTER, ls=1.06, before=1)], anchor=MSO_ANCHOR.MIDDLE)
 
 # --- 4.6 Industrial Sorting --------------------------------------------------
 s = content("Application 5 · Industrial Sorting",
-            "Part 5 · Applications & Future Trends", "Romaniello et al., 2024")
+            "Part 5 · Applications & Future Trends ｜ 应用案例与未来趋势",
+            "Romaniello et al., 2024", cn="工业分选应用")
 card(s, 0.5, 1.45, 6.05, 1.85, accent='left', ac=NAVY)
 text(s, 0.82, 1.6, 5.65, 1.6, [
-    P("Problem: Separating Gluten Contaminants from Legumes", 12.5, True, NAVY),
+    P("Problem: Separating Gluten Contaminants from Legumes", 12.5, True, NAVY,
+      cn="问题：分离麸质污染物", cnsz=9.5),
     P("Coeliac disease drives demand for gluten-free food. Must fully remove "
       "wheat / barley / oat from faba beans, chickpeas, and lentils — "
       "mechanical separation fails due to uneven shape & colour.", 10.2,
-      before=3, ls=1.13)])
+      before=3, ls=1.13),
+    P("乳糜泻患者需求推动无麸质食品。必须从蚕豆、鹰嘴豆和扁豆中彻底去除"
+      "小麦/大麦/燕麦——形状与颜色不均使机械分离失效。", 9.2, False, GRAY,
+      before=3, ls=1.1)])
 card(s, 6.78, 1.45, 6.05, 1.85, accent='left', ac=GOLD)
 text(s, 7.1, 1.6, 5.65, 1.6, [
-    P("Why HSI in the Food Industry?", 12.5, True, GOLD),
+    P("Why HSI in the Food Industry?", 12.5, True, GOLD,
+      cn="食品工业为何选择高光谱？", cnsz=10),
     P("Speed, objectivity, low cost, and non-destructive — enables analysis "
-      "of the entire production batch.", 10.5, before=3, ls=1.13)])
-card(s, 0.5, 3.48, 6.05, 1.75, accent='top', ac=TEAL)
-text(s, 0.75, 3.65, 5.55, 1.5, [
-    P("Lab HSI System & Classifier", 12.5, True, TEAL),
+      "of the entire production batch.", 10.5, before=3, ls=1.13),
+    P("快速、客观、低成本、无损——可对整批产品进行分析。",
+      9.2, False, GRAY, before=3, ls=1.1)])
+card(s, 0.5, 3.45, 6.05, 1.85, accent='top', ac=TEAL)
+text(s, 0.75, 3.6, 5.55, 1.6, [
+    P("Lab HSI System & Classifier", 12.5, True, TEAL,
+      cn="实验室高光谱系统与分类器", cnsz=10),
     P("•  VIS/NIR: 400–1000 nm · SWIR: 1000–1700 nm (InGaAs)", 10.2,
       before=3, ls=1.1),
+    P("VIS/NIR 400–1000 nm；SWIR 1000–1700 nm（InGaAs）",
+      8.6, False, GRAY, before=1, ls=1.05),
     P("•  FS-MRMR feature selection + SVM-linear classifier", 10.2, before=2,
       ls=1.1),
+    P("FS-MRMR 特征选择 + SVM 线性分类器", 8.6, False, GRAY, before=1, ls=1.05),
     P("•  100% Correct Classification Rate (CCR) across all 6 datasets",
-      10.2, True, GREEN, before=2, ls=1.1)])
-card(s, 6.78, 3.48, 6.05, 1.75, accent='top', ac=RED)
-text(s, 7.03, 3.65, 5.55, 1.5, [
-    P("Industrial Sorter Validation", 12.5, True, RED),
+      10.2, True, GREEN, before=2, ls=1.1),
+    P("全部6个数据集分类正确率100%（CCR）", 8.6, False, GRAY, before=1, ls=1.05)])
+card(s, 6.78, 3.45, 6.05, 1.85, accent='top', ac=RED)
+text(s, 7.03, 3.6, 5.55, 1.6, [
+    P("Industrial Sorter Validation", 12.5, True, RED,
+      cn="工业分选机验证", cnsz=10),
     P("•  2× NIR cameras (15,000 Hz, 0.06 mm) + 2× RGB (16 M colours)",
       10.2, before=3, ls=1.1),
+    P("2台NIR相机（15000 Hz，0.06 mm）+ 2台RGB（1600万色）",
+      8.6, False, GRAY, before=1, ls=1.05),
     P("•  Free-fall detection + compressed-air ejection of contaminants",
-      10.2, before=2, ls=1.1)])
+      10.2, before=2, ls=1.1),
+    P("自由落体检测 + 压缩空气喷除污染物", 8.6, False, GRAY, before=1, ls=1.05)])
 # big results
-for i, (num, label, sub, c) in enumerate([
-    ("FPR = 0%", "False Positive Rate", "No contaminants pass to product", RED),
-    ("TPR > 99%", "True Positive Rate", "Legumes correctly identified", GREEN),
-    ("FNR 0.33–0.64%", "False Negative Rate", "Minimal product waste only", GOLD),
+for i, (num, label, sub, cn_sub, c) in enumerate([
+    ("FPR = 0%", "False Positive Rate", "No contaminants pass to product",
+     "假阳性率 · 无污染物进入成品", RED),
+    ("TPR > 99%", "True Positive Rate", "Legumes correctly identified",
+     "真阳性率 · 豆类被正确识别", GREEN),
+    ("FNR 0.33–0.64%", "False Negative Rate", "Minimal product waste only",
+     "假阴性率 · 仅少量产品浪费", GOLD),
 ]):
     x = 0.5 + i * 4.16
     rect(s, x, 5.4, 3.98, 1.55, WHITE, line=BORDER)
@@ -1782,67 +1917,88 @@ for i, (num, label, sub, c) in enumerate([
     text(s, x, 5.55, 3.98, 0.55, [P(num, 19, True, c, align=PP_ALIGN.CENTER)])
     text(s, x + 0.15, 6.12, 3.68, 0.35, [P(label, 11, True, NAVY,
                                               align=PP_ALIGN.CENTER)])
-    text(s, x + 0.15, 6.45, 3.68, 0.4, [P(sub, 9.5, False, GRAY,
-                                            align=PP_ALIGN.CENTER)])
+    text(s, x + 0.15, 6.42, 3.68, 0.5, [P(sub, 9.5, False, GRAY,
+                                            align=PP_ALIGN.CENTER),
+                                          P(cn_sub, 8.8, False, NAVY,
+                                            align=PP_ALIGN.CENTER, before=1)])
 
 # --- 4.6F Literature figures: lab HSI + industrial sorter -------------------
 s = content("Figures from the Literature · From Lab HSI to the Optical Sorter",
-            "Part 5 · Industrial Sorting",
+            "Part 5 · Industrial Sorting ｜ 工业分选",
             "Romaniello et al., 2024")
 pic_fit(s, os.path.join(MEDIA, "fig_lab_hsi.png"),
-        0.5, 1.5, 6.0, 4.6)
-fcap(s, 0.5, 6.12, 6.0,
+        0.5, 1.5, 6.0, 4.35)
+fcap(s, 0.5, 5.88, 6.0,
      "Figure 2. Pushbroom hyperspectral imaging system: (a) the VIS/NIR and "
      "SWIR sensors with 45° mirrors, (b) fibre optics and light "
      "collimators, (c) pseudo-image of the VIS/NIR camera, (d) reflectance "
-     "spectra of the segmented legumes. (Romaniello et al., 2024)")
+     "spectra of the segmented legumes. (Romaniello et al., 2024)",
+     cn="图2. 推扫式高光谱成像系统：(a) VIS/NIR与SWIR传感器及45°反射镜，"
+        "(b) 光纤与准直器，(c) VIS/NIR相机伪彩图像，(d) 分割后豆类的反射光谱。")
 pic_fit(s, os.path.join(MEDIA, "fig_sorter.png"),
-        6.75, 1.5, 6.08, 4.6)
-fcap(s, 6.75, 6.12, 6.08,
+        6.75, 1.5, 6.08, 4.35)
+fcap(s, 6.75, 5.88, 6.08,
      "Figure 4. The five-channel industrial hyperspectral sorter: products "
      "fall from the hopper past VIS and NIR classification stations, which "
      "trigger compressed-air ejection into separate final boxes. "
-     "(Romaniello et al., 2024)")
+     "(Romaniello et al., 2024)",
+     cn="图4. 五通道工业高光谱分选机：产品从料斗落下，经过VIS与NIR分选站，"
+        "触发压缩空气喷吹进入不同成品箱。")
 
 # --- 4.7 Miniaturization (4 paradigms) --------------------------------------
 s = content("Future Trend 1 · Miniaturization",
-            "Part 5 · Future Trends", "Mukhtar et al., 2025")
+            "Part 5 · Future Trends ｜ 未来趋势", "Mukhtar et al., 2025",
+            cn="趋势一 · 小型化")
 para = [
-    ("DIY", NAVY,
+    ("DIY", "自制（DIY）", NAVY,
      "COTS camera + off-the-shelf optics + 3D printing",
-     "Low-cost, customisable",
-     "Large mechanical tolerance, tedious calibration"),
-    ("Freeform Optics", TEAL,
+     "商用相机 + 现成光学元件 + 3D打印",
+     "Low-cost, customisable", "低成本、可定制",
+     "Large mechanical tolerance, tedious calibration", "机械公差大、校准繁琐"),
+    ("Freeform Optics", "自由曲面光学", TEAL,
      "Dispersion + aberration + focusing in one non-axisymmetric surface",
+     "将色散、像差校正与聚焦集成于单一非轴对称表面",
      "Wide FOV, high fidelity, meets CubeSat / UAV limits",
-     "High manufacturing cost, long lead time"),
-    ("Filter-on-Chip", GOLD,
+     "大视场、高保真，满足立方星/无人机限制",
+     "High manufacturing cost, long lead time", "制造成本高、周期长"),
+    ("Filter-on-Chip", "片上滤光片", GOLD,
      "Fabry-Pérot / photonic-crystal filters monolithically on CMOS",
+     "Fabry–Pérot/光子晶体滤光片单片集成于CMOS",
      "No moving parts, true snapshot, high SWaP efficiency",
-     "Difficult large-area nanofabrication"),
-    ("Metasurface", RED,
+     "无运动部件、真快照、高SWaP效率",
+     "Difficult large-area nanofabrication", "大面积纳米加工困难"),
+    ("Metasurface", "超表面", RED,
      "Subwavelength meta-atoms for spectral / polarisation / computational control",
+     "亚波长超原子实现光谱/偏振/计算调控",
      "Ultrathin, multifunctional, video-rate HSI",
-     "nm-precision fabrication across cm apertures"),
+     "超薄、多功能、视频帧率高光谱",
+     "nm-precision fabrication across cm apertures", "厘米孔径上的纳米级精度制造"),
 ]
-for i, (name, c, core, adv, lim) in enumerate(para):
+for i, (name, name_cn, c, core, core_cn, adv, adv_cn, lim, lim_cn) in enumerate(para):
     x = 0.5 + (i % 2) * 6.28
     y = 1.5 + (i // 2) * 2.45
     card(s, x, y, 6.05, 2.25, accent='left', ac=c)
-    text(s, x + 0.22, y + 0.14, 5.6, 0.38, [P(name, 15, True, c)])
-    text(s, x + 0.22, y + 0.56, 5.6, 0.55, [P(core, 10.2, ls=1.1)])
-    text(s, x + 0.22, y + 1.18, 5.6, 0.3, [P("✓  " + adv, 10, True, GREEN)])
-    text(s, x + 0.22, y + 1.5, 5.6, 0.55, [P("✗  " + lim, 10, True, RED)])
-rect(s, 0.5, 6.55, 12.33, 0.45, NAVY)
-text(s, 0.8, 6.62, 11.8, 0.35,
+    text(s, x + 0.22, y + 0.14, 5.6, 0.38,
+         [P(name, 15, True, c, cn=name_cn, cnsz=11.5, cnc=c)])
+    text(s, x + 0.22, y + 0.56, 5.6, 0.62,
+         [P(core, 10.2, ls=1.1), P(core_cn, 9.0, False, GRAY, before=1, ls=1.08)])
+    text(s, x + 0.22, y + 1.2, 5.6, 0.42,
+         [P("✓  " + adv, 10, True, GREEN, cn=adv_cn, cnsz=9, cnc=GREEN)])
+    text(s, x + 0.22, y + 1.62, 5.6, 0.5,
+         [P("✗  " + lim, 10, True, RED, cn=lim_cn, cnsz=9, cnc=RED)])
+rect(s, 0.5, 6.45, 12.33, 0.55, NAVY)
+text(s, 0.8, 6.48, 11.8, 0.5,
      [P("From 48 kg (1972 MSS) to < 30 g snapshot cameras — progress driven "
         "by manufacturing maturity, not new optical architectures.",
-        11.5, True, WHITE, align=PP_ALIGN.CENTER)],
+        9.6, True, WHITE, align=PP_ALIGN.CENTER, ls=1.06),
+      P("从1972年MSS的48 kg到<30 g快照相机——进步由制造工艺成熟推动，"
+        "而非新的光学架构。", 9.0, False, CYAN,
+        align=PP_ALIGN.CENTER, ls=1.04, before=1)],
      anchor=MSO_ANCHOR.MIDDLE)
 
 # --- 4.7F Literature figures: four paradigms + size timeline ----------------
 s = content("Figures from the Literature · Spectrometer Paradigms & 50 Years of Shrinking",
-            "Part 5 · Future Trend · Miniaturization",
+            "Part 5 · Future Trend ｜ 未来趋势 · 小型化",
             "Mukhtar et al., 2025 · Tran & Fei, 2023")
 pic_fit(s, os.path.join(MEDIA, "fig_4paradigms.png"),
         0.45, 1.45, 7.5, 5.35)
@@ -1850,123 +2006,171 @@ fcap(s, 0.45, 6.42, 7.5,
      "Figure 15. Three decades of compact / miniaturized spectrometers: "
      "(A) dispersive optics, (B) narrowband filters, (C) Fourier-transform "
      "interferometers and (D) computational spectral reconstruction. "
-     "(Mukhtar et al., 2025)")
+     "(Mukhtar et al., 2025)",
+     cn="图15. 紧凑/微型光谱仪三十年：(A) 色散光学，(B) 窄带滤光，"
+        "(C) 傅里叶变换干涉仪，(D) 计算光谱重建。")
 pic_fit(s, os.path.join(MEDIA, "fig_mini_timeline.png"),
         8.15, 1.45, 4.7, 3.45)
 fcap(s, 8.15, 4.92, 4.7,
      "Fig. 1. System mass vs. year of spectral imagers, from MSS-1 (1972) "
-     "to Specim IQ (2018). (Tran & Fei, 2023)")
-card(s, 8.15, 5.72, 4.7, 1.18, accent='left', ac=GOLD)
-text(s, 8.38, 5.83, 4.3, 1.0, [
-    P("The shrinking trend", 11, True, GOLD),
+     "to Specim IQ (2018). (Tran & Fei, 2023)",
+     cn="图1. 光谱成像仪系统质量随年份变化：从MSS-1（1972）到Specim IQ（2018）。")
+card(s, 8.15, 5.72, 4.7, 1.28, accent='left', ac=GOLD)
+text(s, 8.38, 5.82, 4.3, 1.12, [
+    P("The shrinking trend", 11, True, GOLD, cn="小型化趋势", cnsz=9.5),
     P("After 2000, manufacturing advances made systems dramatically smaller "
-      "— down to < 30 g snapshot cameras.", 9.5, before=2, ls=1.1)])
+      "— down to < 30 g snapshot cameras.", 9.5, before=2, ls=1.1),
+    P("2000年后制造工艺进步使系统大幅缩小——快照相机已<30 g。",
+      8.8, False, GRAY, before=2, ls=1.06)])
 
 # --- 4.8 Real-time Processing & AI ------------------------------------------
 s = content("Future Trend 2 · Real-time Processing & AI",
-            "Part 5 · Future Trends", "Mukhtar et al., 2025")
+            "Part 5 · Future Trends ｜ 未来趋势", "Mukhtar et al., 2025",
+            cn="趋势二 · 实时处理与AI")
 rt = [
-    ("Industrial Sorting", "NIR cameras at 15,000 Hz · free-fall detection",
-     "Romaniello et al.", NAVY),
-    ("Precision Weeding", "30 ms per frame · real-time robotic control",
-     "Raja et al.", TEAL),
-    ("Surgical Guidance", "Acquisition as low as 4.6 s · SNR 30–43 dB",
-     "Mukhtar et al.", GOLD),
+    ("Industrial Sorting", "工业分选",
+     "NIR cameras at 15,000 Hz · free-fall detection",
+     "NIR相机15000 Hz · 自由落体检测", "Romaniello et al.", NAVY),
+    ("Precision Weeding", "精准除草",
+     "30 ms per frame · real-time robotic control",
+     "单帧30 ms · 实时机器人控制", "Raja et al.", TEAL),
+    ("Surgical Guidance", "手术导航",
+     "Acquisition as low as 4.6 s · SNR 30–43 dB",
+     "采集最快4.6 s · 信噪比30–43 dB", "Mukhtar et al.", GOLD),
 ]
-for i, (h, b, src, c) in enumerate(rt):
+for i, (h, hcn, b, bcn, src, c) in enumerate(rt):
     x = 0.5 + i * 4.16
     card(s, x, 1.5, 3.98, 1.85, accent='top', ac=c)
-    text(s, x + 0.2, 1.68, 3.58, 0.4, [P(h, 13.5, True, c)])
-    text(s, x + 0.2, 2.15, 3.58, 0.7, [P(b, 10.5, ls=1.12)])
+    text(s, x + 0.2, 1.68, 3.58, 0.4,
+         [P(h, 13.5, True, c, cn=hcn, cnsz=11)])
+    text(s, x + 0.2, 2.15, 3.58, 0.7,
+         [P(b, 10.5, ls=1.12), P(bcn, 9.2, False, GRAY, before=2, ls=1.08)])
     text(s, x + 0.2, 2.95, 3.58, 0.3, [P(src, 9.5, True, GRAY, it=True)])
 text(s, 0.5, 3.6, 12.3, 0.35,
-     [P("AI & Computational Imaging Integration", 14, True, NAVY)])
+     [P("AI & Computational Imaging Integration", 14, True, NAVY,
+        cn="AI 与计算成像的融合", cnsz=11.5)])
 ai_items = [
-    ("Computational Spectral Reconstruction",
+    ("Computational Spectral Reconstruction", "计算光谱重建",
      "Compressed sensing & deep-learning demultiplexing reduce hardware "
-     "burden without losing spectral resolution."),
-    ("Edge Intelligence",
+     "burden without losing spectral resolution.",
+     "压缩感知与深度学习解复用在不损失光谱分辨率的前提下减轻硬件负担。"),
+    ("Edge Intelligence", "边缘智能",
      "ML models embedded directly in handheld / UAV devices for on-site, "
-     "real-time analysis (e.g. plant health, pollutant detection)."),
-    ("Algorithm–Hardware Co-Design",
+     "real-time analysis (e.g. plant health, pollutant detection).",
+     "机器学习模型直接嵌入手持/无人机设备，实现现场实时分析"
+     "（如植物健康、污染物检测）。"),
+    ("Algorithm–Hardware Co-Design", "算法—硬件协同设计",
      "Physics-aware neural networks on ASICs → sub-Watt on-device spectral "
-     "analytics for autonomous drones and handheld diagnostics."),
+     "analytics for autonomous drones and handheld diagnostics.",
+     "ASIC上的物理感知神经网络 → 面向自主无人机与手持诊断的亚瓦级片上光谱分析。"),
 ]
-for i, (h, b) in enumerate(ai_items):
+for i, (h, hcn, b, bcn) in enumerate(ai_items):
     y = 4.05 + i * 0.95
     card(s, 0.5, y, 12.33, 0.82, accent='left',
          ac=[TEAL, GOLD, RED][i])
-    text(s, 0.85, y + 0.08, 4.5, 0.65, [P(h, 12, True, NAVY)],
+    text(s, 0.85, y + 0.08, 4.5, 0.65, [P(h, 12, True, NAVY, cn=hcn, cnsz=10.5)],
          anchor=MSO_ANCHOR.MIDDLE)
-    text(s, 5.45, y + 0.08, 7.2, 0.65, [P(b, 10.5, ls=1.12)],
+    text(s, 5.45, y + 0.06, 7.2, 0.7,
+         [P(b, 9.8, ls=1.1), P(bcn, 9.0, False, GRAY, before=1, ls=1.06)],
          anchor=MSO_ANCHOR.MIDDLE)
 
 # --- 4.9 Other Future Trends ------------------------------------------------
 s = content("Future Trend 3 · Other Key Directions",
-            "Part 5 · Future Trends",
-            "Mukhtar et al., 2025 · Tran & Fei, 2023")
+            "Part 5 · Future Trends ｜ 未来趋势",
+            "Mukhtar et al., 2025 · Tran & Fei, 2023", cn="趋势三 · 其他关键方向")
 trends = [
-    ("Tunable Metasurfaces",
+    ("Tunable Metasurfaces", "可调超表面",
      "Reconfigurable spectral response in real time based on task "
-     "requirements, with minimal size / power increase.", NAVY),
-    ("Expanded Spectral Coverage",
+     "requirements, with minimal size / power increase.",
+     "可按任务需求实时重构光谱响应，尺寸与功耗几乎不增加。", NAVY),
+    ("Expanded Spectral Coverage", "扩展光谱覆盖",
      "Extend from VIS-NIR to ultraviolet and mid-infrared — unlocks "
-     "astronomy, chemical sensing, security.", TEAL),
-    ("Low-Cost & Open-Source",
+     "astronomy, chemical sensing, security.",
+     "从可见—近红外扩展到紫外与中红外——开启天文、化学传感与安防应用。", TEAL),
+    ("Low-Cost & Open-Source", "低成本与开源",
      "COTS components, 3D printing, open hardware / software; smartphones "
-     "as camera + control + IoT node.", GOLD),
-    ("Multimodal Fusion",
+     "as camera + control + IoT node.",
+     "商用元件、3D打印、开源硬件/软件；智能手机作为相机+控制+物联网节点。", GOLD),
+    ("Multimodal Fusion", "多模态融合",
      "Combine with OCT (depth), LSCI (vasculature), Raman (chemistry), "
-     "photoacoustic (up to 5 cm penetration).", RED),
-    ("IoT & Edge Networks",
+     "photoacoustic (up to 5 cm penetration).",
+     "与OCT（深度）、LSCI（血管）、拉曼（化学）、光声（穿透达5 cm）融合。", RED),
+    ("IoT & Edge Networks", "物联网与边缘网络",
      "UAV swarms / field sensors process data locally, transmit only key "
-     "insights for scalable environmental monitoring.", NAVY),
-    ("Scalable Manufacturing",
+     "insights for scalable environmental monitoring.",
+     "无人机集群/田间传感器本地处理数据，只传输关键信息，实现可扩展的环境监测。", NAVY),
+    ("Scalable Manufacturing", "可规模化制造",
      "Roll-to-roll nanoimprint, high-throughput DUV lithography, open "
-     "calibration protocols → mass-market products.", TEAL),
+     "calibration protocols → mass-market products.",
+     "卷对卷纳米压印、高通量DUV光刻、开放校准协议 → 面向大众市场的产品。", TEAL),
 ]
-for i, (h, b, c) in enumerate(trends):
+for i, (h, hcn, b, bcn, c) in enumerate(trends):
     x = 0.5 + (i % 2) * 6.28
     y = 1.5 + (i // 2) * 1.72
     card(s, x, y, 6.05, 1.5, accent='left', ac=c)
-    text(s, x + 0.28, y + 0.12, 5.6, 0.38, [P(h, 12.5, True, c)])
-    text(s, x + 0.28, y + 0.55, 5.55, 0.85, [P(b, 10.2, ls=1.12)])
+    text(s, x + 0.28, y + 0.12, 5.6, 0.38,
+         [P(h, 12.5, True, c, cn=hcn, cnsz=10.5)])
+    text(s, x + 0.28, y + 0.52, 5.55, 0.9,
+         [P(b, 10.2, ls=1.12), P(bcn, 9.2, False, GRAY, before=2, ls=1.08)])
 text(s, 0.5, 6.75, 12.3, 0.25,
      [P("Mukhtar et al., 2025, pp.51–52 · Tran & Fei, 2023, pp.35–38",
         9, True, GRAY, it=True)])
 
 # --- 4.10 Summary ------------------------------------------------------------
 s = content("Summary · Key Takeaways",
-            "Part 5 · Applications & Future Trends", "All 6 papers · 2003–2025")
-card(s, 0.5, 1.45, 6.05, 5.35, accent='left', ac=NAVY)
-text(s, 0.82, 1.6, 5.6, 0.4, [P("Applications & Key Results", 14, True, NAVY)])
+            "Part 5 · Applications & Future Trends ｜ 应用案例与未来趋势",
+            "All 6 papers · 2003–2025", cn="总结 · 要点回顾")
+card(s, 0.5, 1.45, 6.05, 5.15, accent='left', ac=NAVY)
+text(s, 0.82, 1.6, 5.6, 0.4,
+     [P("Applications & Key Results", 14, True, NAVY,
+        cn="应用与主要结果", cnsz=11)])
 apps_sum = [
-    ("Remote Sensing", "Anomaly detection, target recognition, background characterization"),
-    ("Environmental Monitoring", "Drone HSI maps uranium-mine contamination at cm-scale"),
-    ("Precision Agriculture", "100% accuracy, 30 ms/frame with Rh-B crop signalling"),
-    ("Biomedical Imaging", "100% skin-cancer sensitivity; surgery at 4.6 s"),
-    ("Industrial Sorting", "0% FPR, >99% TPR for gluten-free legume sorting"),
+    ("Remote Sensing", "遥感",
+     "Anomaly detection, target recognition, background characterization",
+     "异常检测、目标识别与背景表征"),
+    ("Environmental Monitoring", "环境监测",
+     "Drone HSI maps uranium-mine contamination at cm-scale",
+     "无人机高光谱以厘米级尺度填绘铀矿污染"),
+    ("Precision Agriculture", "精准农业",
+     "100% accuracy, 30 ms/frame with Rh-B crop signalling",
+     "Rh-B作物信号：准确率100%，单帧30 ms"),
+    ("Biomedical Imaging", "生物医学成像",
+     "100% skin-cancer sensitivity; surgery at 4.6 s",
+     "皮肤癌灵敏度100%；手术采集4.6 s"),
+    ("Industrial Sorting", "工业分选",
+     "0% FPR, >99% TPR for gluten-free legume sorting",
+     "无麸质豆类分选：假阳性率0%，真阳性率>99%"),
 ]
 yy = 2.1
-for h, b in apps_sum:
-    text(s, 0.82, yy, 5.6, 0.3, [P("•  " + h, 11.5, True, TEAL)])
-    text(s, 1.0, yy + 0.32, 5.4, 0.5, [P(b, 10, False, DARK, ls=1.1)])
+for h, hcn, b, bcn in apps_sum:
+    text(s, 0.82, yy, 5.6, 0.3, [P("•  " + h, 11.5, True, TEAL, cn=hcn, cnsz=10)])
+    text(s, 1.0, yy + 0.3, 5.4, 0.55,
+         [P(b, 10, False, DARK, ls=1.1), P(bcn, 9.2, False, GRAY, before=1, ls=1.06)])
     yy += 0.88
-card(s, 6.78, 1.45, 6.05, 5.35, accent='left', ac=GOLD)
-text(s, 7.1, 1.6, 5.6, 0.4, [P("Future Trends", 14, True, GOLD)])
+card(s, 6.78, 1.45, 6.05, 5.15, accent='left', ac=GOLD)
+text(s, 7.1, 1.6, 5.6, 0.4,
+     [P("Future Trends", 14, True, GOLD, cn="未来趋势", cnsz=11)])
 fut_sum = [
-    ("Miniaturization", "DIY / Freeform Optics / Filter-on-Chip / Metasurface — snapshot cameras (< 30 g) & on-chip integration"),
-    ("Real-time Processing + AI", "Edge intelligence & algorithm–hardware co-design — sub-Watt on-device spectral analytics"),
-    ("Other Directions", "Tunable metasurfaces, UV/MIR expansion, low-cost, multimodal fusion, IoT networks, scalable manufacturing"),
+    ("Miniaturization", "小型化",
+     "DIY / Freeform Optics / Filter-on-Chip / Metasurface — snapshot cameras (< 30 g) & on-chip integration",
+     "DIY/自由曲面/片上滤光/超表面——快照相机（<30 g）与片上集成"),
+    ("Real-time Processing + AI", "实时处理+AI",
+     "Edge intelligence & algorithm–hardware co-design — sub-Watt on-device spectral analytics",
+     "边缘智能与算法—硬件协同——亚瓦级片上光谱分析"),
+    ("Other Directions", "其他方向",
+     "Tunable metasurfaces, UV/MIR expansion, low-cost, multimodal fusion, IoT networks, scalable manufacturing",
+     "可调超表面、紫外/中红外扩展、低成本、多模态融合、物联网、可规模化制造"),
 ]
 yy = 2.1
-for h, b in fut_sum:
-    text(s, 7.1, yy, 5.6, 0.3, [P("•  " + h, 11.5, True, GOLD)])
-    text(s, 7.3, yy + 0.32, 5.4, 0.95, [P(b, 10, False, DARK, ls=1.12)])
+for h, hcn, b, bcn in fut_sum:
+    text(s, 7.1, yy, 5.6, 0.3, [P("•  " + h, 11.5, True, GOLD, cn=hcn, cnsz=10)])
+    text(s, 7.3, yy + 0.3, 5.4, 0.95,
+         [P(b, 10, False, DARK, ls=1.12), P(bcn, 9.2, False, GRAY, before=1, ls=1.06)])
     yy += 1.35
-rect(s, 0.5, 6.92, 12.33, 0.28, BG)
-text(s, 0.8, 6.95, 11.8, 0.25,
-     [P("All papers: 2003–2025", 10, True, NAVY, align=PP_ALIGN.CENTER)])
+rect(s, 0.5, 6.68, 12.33, 0.28, BG)
+text(s, 0.8, 6.71, 11.8, 0.24,
+     [P("All papers: 2003–2025  ｜  全部文献 2003–2025", 10, True, NAVY,
+        align=PP_ALIGN.CENTER)])
 
 # ============================================================ REFERENCES ====
 refs_p1_3 = [
@@ -2082,7 +2286,8 @@ text(s, 0.4, 7.05, 3.0, 0.3, [P(f"{PAGE} / {TOTAL}", 9, False, GRAY)])
 
 # ============================================================ SAVE ==========
 print(f"Total pages generated: {PAGE}")
-out = r"e:\Tech_English\Spectroscopy_and_Spectral_Imaging.pptx"
+out = os.environ.get("PPT_OUT",
+                     r"e:\Tech_English\Spectroscopy_and_Spectral_Imaging_CN.pptx")
 prs.save(out)
 print(f"Saved to: {out}")
 
